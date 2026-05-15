@@ -7,3 +7,55 @@
 - 支持环境变量和输入/输出重定向
 
 - 根据文件时间戳决定是否需要重新构建
+
+# workflow
+用户执行: ./umake main
+           │
+           ↓
+main() 找到 [main] 目标
+           │
+           ↓
+调用 for_each_dependency([main])
+           │
+           ↓
+execDepRules([main] 的依赖链表: ["main.o", "utils.o"])
+           │
+           ├─→ 处理 "main.o"
+           │    │
+           │    ├─ find_target("main.o") → 找到 [main.o] 节点 ✓
+           │    │
+           │    ├─ for_each_dependency([main.o])  ← 递归！
+           │    │    │
+           │    │    └─ execDepRules(["main.c"])
+           │    │         │
+           │    │         ├─ find_target("main.c") → NULL（不是目标）
+           │    │         │
+           │    │         └─ 不执行规则（不是目标）
+           │    │
+           │    ├─ 检查 main.o 是否需要构建
+           │    │   (main.c 比 main.o 新？或 main.o 不存在？)
+           │    │
+           │    └─ 如果需要，执行 [main.o] 的规则: gcc -c main.c
+           │
+           ├─→ 处理 "utils.o"
+           │    │
+           │    ├─ find_target("utils.o") → 找到 [utils.o] 节点 ✓
+           │    │
+           │    ├─ for_each_dependency([utils.o])  ← 递归！
+           │    │    │
+           │    │    └─ execDepRules(["utils.c"])
+           │    │         │
+           │    │         ├─ find_target("utils.c") → NULL
+           │    │         └─ 不执行规则
+           │    │
+           │    ├─ 检查 utils.o 是否需要构建
+           │    │
+           │    └─ 如果需要，执行 [utils.o] 的规则: gcc -c utils.c
+           │
+           └─→ 返回 main()
+                    │
+                    ↓
+           检查 main 是否需要构建
+                    │
+                    ↓
+           如果需要，执行 [main] 的规则: gcc -o main main.o utils.o
