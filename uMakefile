@@ -1,0 +1,15 @@
+# 一个简单的示例
+CC=gcc
+CFLAGS=-Wall
+
+# 目标：hello
+hello: main.c hello.c
+	${CC} ${CFLAGS} -o hello main.c hello.c
+
+# 目标：clean
+clean:
+	rm -f hello
+
+# 目标：显示信息
+info:
+	echo "Hello from umake!"
